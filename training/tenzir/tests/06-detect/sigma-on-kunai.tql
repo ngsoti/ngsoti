@@ -1,0 +1,17 @@
+// Runs the Sigma rules in `data/sigma` on Kunai telemetry that the `kunai`
+// package normalized to OCSF.
+//
+// Docs:
+//   https://tenzir.com/docs/guides/detect/execute-sigma-rules
+//   https://tenzir.com/docs/reference/operators/sigma
+//   https://tenzir.com/docs/guides/detect/check-sigma-rule-compatibility-with-ocsf
+let $data = env("TENZIR_INPUTS").otherwise("data")
+from_file f"{$data}/kunai/dropper.jsonl" {
+  read_ndjson
+}
+kunai::ocsf::normalize
+sigma path=f"{$data}/sigma"
+// Findings carry the time of detection and a random ID, which change on every
+// run. Order by the matched event instead, and drop both for a stable test.
+sort evidences[0].data.time
+drop time, finding_info.uid
